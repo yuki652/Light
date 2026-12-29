@@ -1,0 +1,18 @@
+{
+	"schemaVersion": 1,
+	"id": "markline",
+	"version": "${version}",
+	"name": "MarkLine",
+	"description": "Mark two points, then auto-place blocks line by line and light the edge.",
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["com.markline.MarkLineMod"]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
