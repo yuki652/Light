@@ -61,10 +61,11 @@ public final class MarkLineMod implements ModInitializer {
 
 	private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		// Free to use in singleplayer; on a dedicated server only operators may use it.
+		// The game also tests this with a dummy source that has no server while a player joins.
 		Predicate<CommandSourceStack> operator = Commands.hasPermission(Commands.LEVEL_GAMEMASTERS);
 
 		LiteralArgumentBuilder<CommandSourceStack> mark = literal("mark")
-				.requires(source -> source.getServer().isSingleplayer() || operator.test(source));
+				.requires(source -> source.getServer() == null || source.getServer().isSingleplayer() || operator.test(source));
 
 		mark.then(literal("1").executes(c -> setPoint(c.getSource().getPlayerOrException(), c.getSource().getLevel(), 0)));
 		mark.then(literal("2").executes(c -> setPoint(c.getSource().getPlayerOrException(), c.getSource().getLevel(), 1)));
