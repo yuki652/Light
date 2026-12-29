@@ -3,11 +3,11 @@
 	"id": "markline",
 	"version": "${version}",
 	"name": "MarkLine",
-	"description": "Mark two points, then auto-place blocks line by line and light the edge.",
+	"description": "Mark two points, then auto-place blocks in lines, four blocks apart.",
 	"license": "MIT",
-	"environment": "*",
+	"environment": "client",
 	"entrypoints": {
-		"main": ["com.markline.MarkLineMod"]
+		"client": ["com.markline.MarkLineMod"]
 	},
 	"depends": {
 		"fabricloader": ">=0.19.5",
