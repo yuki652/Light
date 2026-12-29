@@ -10,7 +10,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** A running build: lays the floor first, then flies around the edge placing lights. */
+/** A running build: lays the lines first, then flies back along them placing lights. */
 final class BuildJob {
 	private enum Result { DONE, NO_ITEM }
 
@@ -19,7 +19,7 @@ final class BuildJob {
 	final ServerLevel level;
 	private final MarkPlan plan;
 	private final int y;
-	private final BlockItem floorItem;
+	private final BlockItem lineItem;
 	private final BlockItem lightItem;
 	private final boolean couldFly;
 
@@ -30,11 +30,11 @@ final class BuildJob {
 	private boolean waiting;
 	private int retryIn;
 
-	BuildJob(ServerPlayer player, ServerLevel level, MarkPlan plan, int y, BlockItem floorItem, BlockItem lightItem) {
+	BuildJob(ServerPlayer player, ServerLevel level, MarkPlan plan, int y, BlockItem lineItem, BlockItem lightItem) {
 		this.level = level;
 		this.plan = plan;
 		this.y = y;
-		this.floorItem = floorItem;
+		this.lineItem = lineItem;
 		this.lightItem = lightItem;
 		this.couldFly = player.getAbilities().mayfly;
 	}
@@ -48,23 +48,25 @@ final class BuildJob {
 		MarkPlan.Cell cell = null;
 
 		for (int n = 0; n < speed; n++) {
-			if (!lighting && index >= plan.floorCount()) {
+			if (!lighting && index >= plan.blockCount()) {
 				lighting = true;
 				index = 0;
-				Chat.send(player, "ปูบล็อกเสร็จแล้ว กำลังบินวางไฟตามขอบ", Chat.YELLOW);
+				Chat.send(player, "วางบล็อกเสร็จแล้ว กำลังบินวางไฟ", Chat.YELLOW);
 			}
 
-			if (lighting && index >= plan.edgeCount()) {
+			if (lighting && index >= plan.blockCount()) {
 				Chat.send(player, "เสร็จแล้ว! วางบล็อก " + placedBlocks + " ก้อน, ไฟ " + placedLights + " ดวง", Chat.GREEN);
 				return true;
 			}
 
-			MarkPlan.Cell next = lighting ? plan.edgeCell(index) : plan.floorCell(index);
+			// Lights are placed on the way back, from the last block to the first.
+			long cellIndex = lighting ? plan.blockCount() - 1 - index : index;
+			MarkPlan.Cell next = plan.blockCell(cellIndex);
 
-			if (placeAt(player, next) == Result.NO_ITEM) {
+			if (placeAt(player, next, cellIndex) == Result.NO_ITEM) {
 				if (!waiting) {
 					waiting = true;
-					BlockItem missing = lighting ? lightItem : floorItem;
+					BlockItem missing = lighting ? lightItem : lineItem;
 					Chat.send(player, "ของหมด: " + Chat.nameOf(missing) + " เติมเข้ากระเป๋าแล้วจะทำต่อเอง หรือพิมพ์ /mark stop", Chat.RED);
 				}
 
@@ -84,16 +86,16 @@ final class BuildJob {
 		return false;
 	}
 
-	private Result placeAt(ServerPlayer player, MarkPlan.Cell cell) {
+	private Result placeAt(ServerPlayer player, MarkPlan.Cell cell, long cellIndex) {
 		if (lighting) {
-			if (index % MarkPlan.LIGHT_STEP != 0) {
+			if (!plan.isLight(cellIndex)) {
 				return Result.DONE;
 			}
 
 			return place(player, new BlockPos(cell.x(), y + 1, cell.z()), lightItem);
 		}
 
-		return place(player, new BlockPos(cell.x(), y, cell.z()), floorItem);
+		return place(player, new BlockPos(cell.x(), y, cell.z()), lineItem);
 	}
 
 	private Result place(ServerPlayer player, BlockPos pos, BlockItem item) {

@@ -165,14 +165,14 @@ public final class MarkLineMod implements ModInitializer {
 
 		MarkPlan plan = new MarkPlan(a.getX(), a.getZ(), b.getX(), b.getZ(), session.dir);
 
-		if (plan.floorCount() > MAX_BLOCKS) {
-			return fail(player, "พื้นที่ใหญ่เกินไป: " + plan.floorCount() + " บล็อก (สูงสุด " + MAX_BLOCKS + ")");
+		if (plan.blockCount() > MAX_BLOCKS) {
+			return fail(player, "พื้นที่ใหญ่เกินไป: " + plan.blockCount() + " บล็อก (สูงสุด " + MAX_BLOCKS + ")");
 		}
 
 		session.job = new BuildJob(player, level, plan, y, floor, light);
-		long seconds = (plan.floorCount() + plan.edgeCount()) / (session.speed * 20L) + 1;
-		Chat.send(player, "เริ่ม! " + plan.width + "x" + plan.depth + " ที่ y=" + y
-				+ " ใช้ " + Chat.nameOf(floor) + " ไม่เกิน " + plan.floorCount()
+		long seconds = (plan.blockCount() * 2) / (session.speed * 20L) + 1;
+		Chat.send(player, "เริ่ม! " + plan.lineCount + " เส้น ยาวเส้นละ " + plan.lineLength + " ที่ y=" + y
+				+ " ใช้ " + Chat.nameOf(floor) + " ไม่เกิน " + plan.blockCount()
 				+ ", " + Chat.nameOf(light) + " ไม่เกิน " + plan.lightCount()
 				+ " (ประมาณ " + seconds + " วินาที)", Chat.GREEN);
 		player.sendSystemMessage(Chat.text("[Mark]", Chat.YELLOW).append(Chat.button("หยุด", "/mark stop")));
