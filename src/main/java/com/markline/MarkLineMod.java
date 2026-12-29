@@ -27,7 +27,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
@@ -131,7 +130,7 @@ public final class MarkLineMod implements ModInitializer {
 
 		session.dir = dir;
 		int feet = session.points[0].getY();
-		Chat.send(player, "ทิศ " + dir + " แล้ว ถือบล็อกที่จะปูไว้มือหลัก (ไฟไว้มือรอง ถ้าไม่ถือจะใช้ Torch)", Chat.GREEN);
+		Chat.send(player, "ทิศ " + dir + " แล้ว ถือบล็อกที่จะวางไว้มือหลัก", Chat.GREEN);
 		player.sendSystemMessage(Chat.text("[Mark] วางที่ y เท่าไหร่:", Chat.YELLOW)
 				.append(Chat.button("y=" + (feet - 1) + " ใต้เท้าจุด 1", "/mark y " + (feet - 1)))
 				.append(Chat.button("y=" + feet, "/mark y " + feet))
@@ -159,21 +158,16 @@ public final class MarkLineMod implements ModInitializer {
 
 		if (floor == null) return fail(player, "ถือบล็อกที่จะปูไว้มือหลักก่อน (ใช้ประตูหรือบล็อกที่เก็บของไม่ได้)");
 
-		BlockItem light = placeable(player.getOffhandItem());
-
-		if (light == null) light = (BlockItem) Items.TORCH;
-
 		MarkPlan plan = new MarkPlan(a.getX(), a.getZ(), b.getX(), b.getZ(), session.dir);
 
 		if (plan.blockCount() > MAX_BLOCKS) {
 			return fail(player, "พื้นที่ใหญ่เกินไป: " + plan.blockCount() + " บล็อก (สูงสุด " + MAX_BLOCKS + ")");
 		}
 
-		session.job = new BuildJob(player, level, plan, y, floor, light);
-		long seconds = (plan.blockCount() * 2) / (session.speed * 20L) + 1;
+		session.job = new BuildJob(player, level, plan, y, floor);
+		long seconds = plan.blockCount() / (session.speed * 20L) + 1;
 		Chat.send(player, "เริ่ม! " + plan.lineCount + " เส้น ยาวเส้นละ " + plan.lineLength + " ที่ y=" + y
 				+ " ใช้ " + Chat.nameOf(floor) + " ไม่เกิน " + plan.blockCount()
-				+ ", " + Chat.nameOf(light) + " ไม่เกิน " + plan.lightCount()
 				+ " (ประมาณ " + seconds + " วินาที)", Chat.GREEN);
 		player.sendSystemMessage(Chat.text("[Mark]", Chat.YELLOW).append(Chat.button("หยุด", "/mark stop")));
 		return 1;

@@ -6,7 +6,7 @@ public final class MarkPlan {
 
 	public record Cell(int x, int z) { }
 
-	/** One used cell, then four empty ones. Applies between lines and between lights on a line. */
+	/** One line, then four empty cells, then the next line. */
 	public static final int STEP = 5;
 
 	public final long width, depth;
@@ -35,10 +35,6 @@ public final class MarkPlan {
 		return lineCount * lineLength;
 	}
 
-	public long lightCount() {
-		return lineCount * ((lineLength + STEP - 1) / STEP);
-	}
-
 	/** Distance from the edge where the first line starts. Every other line is flown backwards. */
 	private int along(long i) {
 		int col = (int) (i % lineLength);
@@ -55,10 +51,5 @@ public final class MarkPlan {
 			case EAST -> new Cell(minX + along, fromMax ? maxZ - side : minZ + side);
 			case WEST -> new Cell(maxX - along, fromMax ? maxZ - side : minZ + side);
 		};
-	}
-
-	/** Lights start at the edge of every line. */
-	public boolean isLight(long i) {
-		return along(i) % STEP == 0;
 	}
 }
