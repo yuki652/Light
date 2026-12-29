@@ -1,12 +1,13 @@
 package com.markline;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.BlockItem;
 
+/** Messages only this player sees; nothing is sent to the server. */
 final class Chat {
 	static final int GREEN = 0x55FF55;
 	static final int YELLOW = 0xFFFF55;
@@ -19,8 +20,12 @@ final class Chat {
 		return Component.literal(message).withStyle(style -> style.withColor(color));
 	}
 
-	static void send(ServerPlayer player, String message, int color) {
-		player.sendSystemMessage(text("[Mark] " + message, color));
+	static void show(Component message) {
+		Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(message);
+	}
+
+	static void send(String message, int color) {
+		show(text("[Mark] " + message, color));
 	}
 
 	/** Runs the command when clicked. */
