@@ -6,6 +6,7 @@ import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 import java.util.Locale;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 
@@ -30,7 +31,9 @@ public final class MarkLineMod implements ClientModInitializer {
 	private static final BlockPos[] POINTS = new BlockPos[2];
 	private static final ClientLevel[] LEVELS = new ClientLevel[2];
 	private static MarkPlan.Dir direction;
-	private static int blocksPerSecond = 8;
+	private static BuildJob.Mode mode;
+	private static int blocksPerSecond = 20;
+	private static double flySpeed = 0.977;
 	private static BuildJob job;
 
 	@Override
@@ -52,6 +55,10 @@ public final class MarkLineMod implements ClientModInitializer {
 				.executes(c -> start(c.getSource().getPlayer(), c.getSource().getLevel(), IntegerArgumentType.getInteger(c, "y")))));
 		mark.then(literal("speed").then(argument("blocks", IntegerArgumentType.integer(1, 20))
 				.executes(c -> setSpeed(IntegerArgumentType.getInteger(c, "blocks")))));
+		mark.then(literal("walk").executes(c -> setMode(BuildJob.Mode.WALK)));
+		mark.then(literal("auto").executes(c -> setMode(BuildJob.Mode.AUTO)));
+		mark.then(literal("fly").executes(c -> setMode(BuildJob.Mode.FLY)).then(argument("speed", DoubleArgumentType.doubleArg(0.1, 2))
+				.executes(c -> setFlySpeed(DoubleArgumentType.getDouble(c, "speed")))));
 		mark.then(literal("stop").executes(c -> stop()));
 		dispatcher.register(mark);
 	}
@@ -90,12 +97,45 @@ public final class MarkLineMod implements ClientModInitializer {
 			return fail("เลือก /mark 1 และ /mark 2 ในมิติเดียวกันก่อน");
 		}
 
+		if (job != null) return fail("กำลังวางอยู่ พิมพ์ /mark stop ก่อน");
+
 		direction = dir;
+		mode = null;
+		Chat.send("ทิศ " + dir + " แล้ว", Chat.GREEN);
+		askMode();
+		return 1;
+	}
+
+	private static void askMode() {
+		Chat.show(Chat.text("[Mark] จะวางแบบไหน:", Chat.YELLOW)
+				.append(Chat.button("บินวาง", "/mark fly"))
+				.append(Chat.button("เดินวาง", "/mark walk"))
+				.append(Chat.button("อัตโนมัติ", "/mark auto")));
+	}
+
+	private static int setMode(BuildJob.Mode chosen) {
+		String name = switch (chosen) {
+			case FLY -> "บินวาง";
+			case WALK -> "เดินวาง";
+			case AUTO -> "อัตโนมัติ (เดินถึงให้เดิน ไม่ถึงให้บิน)";
+		};
+
+		if (job != null) {
+			mode = chosen;
+			Chat.send("เปลี่ยนเป็น " + name, Chat.GREEN);
+			return 1;
+		}
+
+		if (!ready() || direction == null) {
+			return fail("เลือก /mark 1, /mark 2 และทิศก่อน");
+		}
+
+		mode = chosen;
 		int feet = POINTS[0].getY();
-		Chat.send("ทิศ " + dir + " แล้ว ถือบล็อกที่จะวางไว้มือหลัก", Chat.GREEN);
+		Chat.send("เลือก " + name + " แล้ว ถือบล็อกที่จะวางไว้มือหลัก", Chat.GREEN);
 		Chat.show(Chat.text("[Mark] วางที่ y เท่าไหร่:", Chat.YELLOW)
-				.append(Chat.button("y=" + (feet - 1) + " ใต้เท้าจุด 1", "/mark y " + (feet - 1)))
-				.append(Chat.button("y=" + feet, "/mark y " + feet))
+				.append(Chat.button("y=" + feet + " วางบนพื้น", "/mark y " + feet))
+				.append(Chat.button("y=" + (feet - 1) + " ระดับเดียวกับพื้น", "/mark y " + (feet - 1)))
 				.append(Chat.input("พิมพ์เอง", "/mark y ")));
 		return 1;
 	}
@@ -104,6 +144,15 @@ public final class MarkLineMod implements ClientModInitializer {
 		if (job != null) return fail("กำลังวางอยู่ พิมพ์ /mark stop ก่อน");
 		if (!ready()) return fail("เลือก /mark 1 และ /mark 2 ในมิติเดียวกันก่อน");
 		if (direction == null) return fail("เลือกทิศก่อน เช่น /mark north");
+		if (mode == null) {
+			askMode();
+			return fail("เลือกก่อนว่าจะบินหรือเดิน");
+		}
+
+		if (mode == BuildJob.Mode.FLY && !BuildJob.hasWings(player)) {
+			return fail("บินไม่ได้ ใส่ Elytra ก่อน หรือเลือก /mark walk");
+		}
+
 		if (LEVELS[0] != level) return fail("คุณเปลี่ยนมิติหรือเข้าเกมใหม่แล้ว เลือกจุดใหม่อีกครั้ง");
 		if (player.isSpectator()) return fail("ใช้ในโหมด Spectator ไม่ได้");
 
@@ -155,6 +204,12 @@ public final class MarkLineMod implements ClientModInitializer {
 		return 1;
 	}
 
+	private static int setFlySpeed(double speed) {
+		flySpeed = speed;
+		Chat.send("ความเร็วบิน " + speed + " (" + Math.round(speed * 20) + " บล็อก/วินาที)", Chat.GREEN);
+		return 1;
+	}
+
 	private static int stop() {
 		if (job == null) return fail("ไม่มีงานที่กำลังทำอยู่");
 
@@ -169,6 +224,7 @@ public final class MarkLineMod implements ClientModInitializer {
 			POINTS[0] = POINTS[1] = null;
 			LEVELS[0] = LEVELS[1] = null;
 			direction = null;
+			mode = null;
 			job = null;
 			return;
 		}
@@ -178,7 +234,7 @@ public final class MarkLineMod implements ClientModInitializer {
 		if (!client.player.isAlive() || client.player.isSpectator() || client.level != job.level) {
 			job = null;
 			Chat.send("หยุดงาน เพราะตาย เปลี่ยนมิติ หรือเปลี่ยนโหมด", Chat.RED);
-		} else if (job.tick(client, client.player, blocksPerSecond)) {
+		} else if (job.tick(client, client.player, blocksPerSecond, flySpeed, mode)) {
 			job = null;
 		}
 	}

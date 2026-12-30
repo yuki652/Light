@@ -52,4 +52,27 @@ public final class MarkPlan {
 			case WEST -> new Cell(maxX - along, fromMax ? maxZ - side : minZ + side);
 		};
 	}
+
+	/** The inverse of blockCell, or -1 when the cell is not on a line. */
+	public long indexOf(int x, int z) {
+		if (x < minX || x > maxX || z < minZ || z > maxZ) {
+			return -1;
+		}
+
+		boolean alongZ = dir == Dir.NORTH || dir == Dir.SOUTH;
+		int side = alongZ ? (fromMax ? maxX - x : x - minX) : (fromMax ? maxZ - z : z - minZ);
+
+		if (side % STEP != 0) {
+			return -1;
+		}
+
+		long along = switch (dir) {
+			case NORTH -> maxZ - z;
+			case SOUTH -> z - minZ;
+			case EAST -> x - minX;
+			case WEST -> maxX - x;
+		};
+		long line = side / STEP;
+		return line * lineLength + ((line & 1) == 1 ? lineLength - 1 - along : along);
+	}
 }
